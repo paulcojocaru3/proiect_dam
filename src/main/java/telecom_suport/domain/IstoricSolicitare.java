@@ -1,4 +1,10 @@
 package telecom_suport.domain;
+
+import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonRootName;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import jakarta.persistence.Id;
@@ -8,21 +14,33 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.EnumType;
 import java.time.LocalDateTime;
+
+// Sprint 4 - DTO Model
+@JsonRootName("istoricSolicitare")
+@JsonIgnoreProperties(ignoreUnknown = true)
 @Entity
 @Table(name = "istoric_solicitari")
 public class IstoricSolicitare {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Long id;
+
+    // Sprint 4 - DTO Aggregate
+    @JsonBackReference
     @ManyToOne
     private Solicitare solicitare;
+
     @Enumerated(EnumType.STRING)
     private StareSolicitare stareVeche;
+
     @Enumerated(EnumType.STRING)
     private StareSolicitare stareNoua;
+
     @ManyToOne
     private Utilizator autor;
+
     private String observatii;
 
     private LocalDateTime dataModificarii;

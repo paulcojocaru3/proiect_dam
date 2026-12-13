@@ -1,4 +1,10 @@
 package telecom_suport.domain;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonRootName;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
+
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
@@ -16,12 +22,18 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.EntityListeners;
+
+// Sprint 4 - DTO Model
+@JsonRootName("solicitare")
+@JsonIgnoreProperties(ignoreUnknown = true)
 @Entity
 @Table(name = "solicitari")
 @EntityListeners(SolicitareAuditListener.class)
 public class Solicitare {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Long id;
 
     @NotBlank(message = "Numarul solicitarii este obligatoriu")
@@ -29,6 +41,9 @@ public class Solicitare {
 
     @NotBlank(message = "Descrierea este obligatorie")
     private String descriere;
+
+    // Sprint 4 - DTO Aggregate
+    @JsonManagedReference
     @OneToMany(
             mappedBy = "solicitare",
             cascade = CascadeType.ALL,
@@ -39,8 +54,11 @@ public class Solicitare {
     @NotNull(message = "Clientul este obligatoriu")
     @ManyToOne
     private Client client;
+
     @ManyToOne
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Utilizator responsabil;
+
     @ManyToOne
     private Categorie categorie;
 
@@ -54,24 +72,30 @@ public class Solicitare {
 
     @NotNull
     @Enumerated(EnumType.STRING)
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private StareSolicitare stare = StareSolicitare.NOUA;
 
     private LocalDateTime dataCrearii;
 
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private LocalDateTime termen;
 
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private LocalDateTime dataSolutionarii;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String solutie;
 
     public Solicitare() {
-
     }
+
     @PrePersist
     public void inainteDeSalvare() {
         if (dataCrearii == null) {
             dataCrearii = LocalDateTime.now();
         }
     }
+
     public List<IstoricSolicitare> getIstoric() {
         return List.copyOf(istoric);
     }
@@ -86,22 +110,34 @@ public class Solicitare {
         modificare.setSolicitare(this);
         istoric.add(modificare);
     }
-    public void atribuie(Utilizator responsabil, LocalDateTime termen, Utilizator autor) {
+
+    public void atribuie(
+            Utilizator responsabil,
+            LocalDateTime termen,
+            Utilizator autor) {
 
         if (responsabil == null || autor == null) {
-            throw new IllegalArgumentException("Responsabilul si autorul sunt obligatorii");
+            throw new IllegalArgumentException(
+                    "Responsabilul si autorul sunt obligatorii"
+            );
         }
 
         if (!responsabil.isActiv()) {
-            throw new IllegalArgumentException("Responsabilul trebuie sa fie activ");
+            throw new IllegalArgumentException(
+                    "Responsabilul trebuie sa fie activ"
+            );
         }
 
         if (termen == null || !termen.isAfter(LocalDateTime.now())) {
-            throw new IllegalArgumentException("Termenul trebuie sa fie in viitor");
+            throw new IllegalArgumentException(
+                    "Termenul trebuie sa fie in viitor"
+            );
         }
 
         if (stare != StareSolicitare.NOUA) {
-            throw new IllegalArgumentException("Solicitarea nu poate fi atribuita");
+            throw new IllegalArgumentException(
+                    "Solicitarea nu poate fi atribuita"
+            );
         }
 
         StareSolicitare stareVeche = this.stare;
@@ -120,10 +156,16 @@ public class Solicitare {
 
         adaugaIstoric(modificare);
     }
-    public void schimbaStarea(StareSolicitare stareNoua, String observatii, Utilizator autor) {
+
+    public void schimbaStarea(
+            StareSolicitare stareNoua,
+            String observatii,
+            Utilizator autor) {
 
         if (stareNoua == null || autor == null) {
-            throw new IllegalArgumentException("Starea si autorul sunt obligatorii");
+            throw new IllegalArgumentException(
+                    "Starea si autorul sunt obligatorii"
+            );
         }
 
         boolean permis = false;
@@ -150,7 +192,9 @@ public class Solicitare {
         }
 
         if (!permis) {
-            throw new IllegalArgumentException("Schimbarea starii nu este permisa");
+            throw new IllegalArgumentException(
+                    "Schimbarea starii nu este permisa"
+            );
         }
 
         if (stareNoua == StareSolicitare.SOLUTIONATA) {
@@ -166,25 +210,32 @@ public class Solicitare {
         IstoricSolicitare modificare = new IstoricSolicitare();
 
         modificare.setStareVeche(stareVeche);
-        modificare.setStareNoua(stareNoua);
+        modificare.setStareNoua(this.stare);
         modificare.setAutor(autor);
         modificare.setObservatii(observatii);
         modificare.setDataModificarii(LocalDateTime.now());
 
         adaugaIstoric(modificare);
     }
+
     public void solutioneaza(String solutie, Utilizator autor) {
 
         if (solutie == null || solutie.isBlank()) {
-            throw new IllegalArgumentException("Solutia este obligatorie");
+            throw new IllegalArgumentException(
+                    "Solutia este obligatorie"
+            );
         }
 
         if (autor == null) {
-            throw new IllegalArgumentException("Autorul este obligatoriu");
+            throw new IllegalArgumentException(
+                    "Autorul este obligatoriu"
+            );
         }
 
         if (stare != StareSolicitare.IN_LUCRU) {
-            throw new IllegalArgumentException("Solicitarea nu poate fi solutionata");
+            throw new IllegalArgumentException(
+                    "Solicitarea nu poate fi solutionata"
+            );
         }
 
         StareSolicitare stareVeche = this.stare;
@@ -204,12 +255,29 @@ public class Solicitare {
         adaugaIstoric(modificare);
     }
 
-    public Long getId() { return id; }
-    public Utilizator getResponsabil() { return responsabil; }
-    public StareSolicitare getStare() { return stare; }
-    public LocalDateTime getTermen() { return termen; }
-    public LocalDateTime getDataSolutionarii() { return dataSolutionarii; }
-    public String getSolutie() { return solutie; }
+    public Long getId() {
+        return id;
+    }
+
+    public Utilizator getResponsabil() {
+        return responsabil;
+    }
+
+    public StareSolicitare getStare() {
+        return stare;
+    }
+
+    public LocalDateTime getTermen() {
+        return termen;
+    }
+
+    public LocalDateTime getDataSolutionarii() {
+        return dataSolutionarii;
+    }
+
+    public String getSolutie() {
+        return solutie;
+    }
 
     public String getNumar() {
         return numar;
